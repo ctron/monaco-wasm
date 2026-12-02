@@ -237,7 +237,7 @@ fn usage(theme: Theme, language: &str, options: &EditorOptions) -> String {
         format!("    view! {{\n        <MonacoEditor\n{attrs}        />\n    }}")
     };
     let (dependency, use_yaml) = if yaml {
-        ("\nmonaco-yaml = \"0.2\"", "use monaco_yaml::Yaml;\n")
+        ("\nmonaco-yaml = \"0.3\"", "use monaco_yaml::Yaml;\n")
     } else {
         ("", "")
     };
@@ -245,7 +245,7 @@ fn usage(theme: Theme, language: &str, options: &EditorOptions) -> String {
     format!(
         r#"[dependencies]
 leptos = {{ version = "0.8", features = ["csr"] }}
-monaco-leptos = {{ version = "0.2", features = ["csr"] }}{dependency}
+monaco-leptos = {{ version = "0.3", features = ["csr"] }}{dependency}
 
 use leptos::prelude::*;
 {use_leptos}{use_yaml}

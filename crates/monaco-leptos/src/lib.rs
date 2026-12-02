@@ -10,7 +10,7 @@
 //! ```toml
 //! [dependencies]
 //! leptos = { version = "0.8", features = ["csr"] }
-//! monaco-leptos = { version = "0.2", features = ["csr"] }
+//! monaco-leptos = { version = "0.3", features = ["csr"] }
 //! ```
 //!
 //! # Example

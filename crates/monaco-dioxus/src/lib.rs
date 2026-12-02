@@ -9,7 +9,7 @@
 //! ```toml
 //! [dependencies]
 //! dioxus = { version = "0.7", features = ["web"] }
-//! monaco-dioxus = { version = "0.2", features = ["web"] }
+//! monaco-dioxus = { version = "0.3", features = ["web"] }
 //! ```
 //!
 //! Built with `dx`, the app works as is. Built with another tool such as Trunk, the page needs the

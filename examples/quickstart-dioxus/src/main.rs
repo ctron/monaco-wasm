@@ -238,7 +238,7 @@ fn usage(theme: Theme, language: &str, options: &EditorOptions) -> String {
         format!("    rsx! {{\n        MonacoEditor {{\n{attrs}        }}\n    }}")
     };
     let (dependency, use_yaml) = if yaml {
-        ("\nmonaco-yaml = \"0.2\"", "use monaco_yaml::Yaml;\n")
+        ("\nmonaco-yaml = \"0.3\"", "use monaco_yaml::Yaml;\n")
     } else {
         ("", "")
     };
@@ -246,7 +246,7 @@ fn usage(theme: Theme, language: &str, options: &EditorOptions) -> String {
     format!(
         r#"[dependencies]
 dioxus = {{ version = "0.7", features = ["web"] }}
-monaco-dioxus = {{ version = "0.2", features = ["web"] }}{dependency}
+monaco-dioxus = {{ version = "0.3", features = ["web"] }}{dependency}
 
 use dioxus::prelude::*;
 {use_dioxus}{use_yaml}

@@ -1,6 +1,6 @@
 # monaco-yaml
 
-Optional YAML highlighting and worker-backed language services for monaco-wasm 0.2.
+Optional YAML highlighting and worker-backed language services for monaco-wasm 0.3.
 
 ```rust
 use monaco_wasm::EditorConfig;

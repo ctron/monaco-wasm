@@ -241,7 +241,7 @@ fn usage(theme: Theme, language: &str, options: &EditorOptions) -> String {
         format!("    html! {{\n        <MonacoEditor\n{attrs}        />\n    }}")
     };
     let (dependency, use_yaml) = if yaml {
-        ("\nmonaco-yaml = \"0.2\"", "use monaco_yaml::Yaml;\n")
+        ("\nmonaco-yaml = \"0.3\"", "use monaco_yaml::Yaml;\n")
     } else {
         ("", "")
     };
@@ -249,7 +249,7 @@ fn usage(theme: Theme, language: &str, options: &EditorOptions) -> String {
     format!(
         r#"[dependencies]
 yew = {{ version = "0.23", features = ["csr"] }}
-monaco-yew = "0.2"{dependency}
+monaco-yew = "0.3"{dependency}
 
 {use_yaml}{use_yew}use yew::prelude::*;
 

@@ -25,7 +25,7 @@ server-side rendering, and deployment (including Content Security Policy require
 ```toml
 [dependencies]
 yew = { version = "0.23", features = ["csr"] }
-monaco-yew = "0.2"
+monaco-yew = "0.3"
 ```
 
 ```rust
@@ -48,7 +48,7 @@ Enable the same rendering mode (`csr`, `hydrate`, or `ssr`) as on Leptos:
 ```toml
 [dependencies]
 leptos = { version = "0.8", features = ["csr"] }
-monaco-leptos = { version = "0.2", features = ["csr"] }
+monaco-leptos = { version = "0.3", features = ["csr"] }
 ```
 
 ```rust
@@ -72,7 +72,7 @@ Enable the `web` feature (in fullstack apps, only for the client build):
 ```toml
 [dependencies]
 dioxus = { version = "0.7", features = ["web"] }
-monaco-dioxus = { version = "0.2", features = ["web"] }
+monaco-dioxus = { version = "0.3", features = ["web"] }
 ```
 
 ```rust
@@ -93,7 +93,7 @@ A complete example: [`examples/quickstart-dioxus`](examples/quickstart-dioxus)
 
 ```toml
 [dependencies]
-monaco-wasm = "0.2"
+monaco-wasm = "0.3"
 ```
 
 ```rust
@@ -111,7 +111,7 @@ See [`examples/wasm-basic`](examples/wasm-basic).
 
 ## Optional modules and migration to 0.2
 
-YAML is no longer built into the core runtime. Add `monaco-yaml = "0.2"`
+YAML is no longer built into the core runtime. Add `monaco-yaml = "0.3"`
 and pass its fieldless `Yaml` module to the editor:
 
 ```rust

@@ -6,7 +6,7 @@
 //! ```toml
 //! [dependencies]
 //! yew = { version = "0.23", features = ["csr"] }
-//! monaco-yew = "0.2"
+//! monaco-yew = "0.3"
 //! ```
 //!
 //! # Example
