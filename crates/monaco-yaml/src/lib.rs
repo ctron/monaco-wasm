@@ -5,14 +5,17 @@ use monaco_wasm::{EditorError, Module, ModuleContext};
 use wasm_bindgen::prelude::*;
 
 /// YAML highlighting, validation, completion, hover, and formatting.
-/// Remote schema downloads are disabled.
+///
+/// Follows each editor's [`monaco_wasm::Schemas`] (`EditorConfig::schemas`,
+/// `EditorHandle::set_schemas`), including referenced schemas. Remote schema
+/// downloads are disabled.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Yaml;
 
 #[wasm_bindgen(module = "/js/yaml.js")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = install)]
-    fn install_yaml(monaco: &JsValue) -> Result<(), JsValue>;
+    fn install_yaml(monaco: &JsValue, schemas: &JsValue) -> Result<(), JsValue>;
     #[wasm_bindgen(js_name = createWorker)]
     fn worker_factory() -> js_sys::Function;
 }
@@ -27,9 +30,10 @@ impl Module for Yaml {
             return Err(EditorError::UnsupportedTarget);
         }
         let monaco = context.monaco()?;
+        let schemas = context.schemas()?;
         // Validate the worker label before installing language providers.
         context.register_worker("yaml", &worker_factory())?;
-        install_yaml(&monaco).map_err(|cause| EditorError::JavaScript {
+        install_yaml(&monaco, &schemas).map_err(|cause| EditorError::JavaScript {
             operation: "initialize YAML",
             cause,
         })

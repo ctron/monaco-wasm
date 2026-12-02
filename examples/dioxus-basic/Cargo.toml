@@ -10,6 +10,3 @@ publish = false
 dioxus = { workspace = true, features = ["launch", "web", "macro", "html", "signals", "hooks"] }
 monaco-dioxus = { workspace = true, features = ["web"] }
 web-sys = { workspace = true, features = ["console"] }
-
-[lints]
-workspace = true

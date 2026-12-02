@@ -72,7 +72,14 @@
 //! [`EditorConfig::modules`] and select `language = "yaml"`.
 //! Modules initialize before model creation, once per successful module ID per
 //! page. Registration is shared by all editors and persists until page unload;
-//! dropping an editor does not unregister its modules. [`set_theme`]
+//! dropping an editor does not unregister its modules.
+//!
+//! [`Schemas`] in [`EditorConfig::schemas`], or set later with [`EditorHandle::set_schemas`],
+//! give the editor JSON Schema completion, hover, and validation: for JSON in the core runtime
+//! and for YAML with the `monaco-yaml` module. Schemas referenced through `$ref` are added to the
+//! same [`Schemas`] and resolved without network access.
+//!
+//! [`set_theme`]
 //! switches the theme of every editor on the page; the built-in themes are `vs`, `vs-dark`,
 //! `hc-light`, and `hc-black`.
 //!
@@ -110,9 +117,11 @@ mod editor;
 mod error;
 mod modules;
 mod options;
+mod schema;
 pub use modules::{Module, ModuleContext, Modules};
 pub mod sys;
 
 pub use editor::{ContentChange, Editor, EditorHandle, set_theme};
 pub use error::EditorError;
 pub use options::{EditorConfig, EditorOptions, LineNumbers, WordWrap, validate_language};
+pub use schema::{Schema, Schemas};

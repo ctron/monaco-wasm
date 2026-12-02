@@ -3,7 +3,7 @@ import {
   conf,
   language,
 } from "monaco-editor/esm/vs/languages/definitions/yaml/yaml.js";
-export function install(monaco) {
+export function install(monaco, schemas) {
   // monaco-worker-manager uses the pre-0.57 worker options. Adapt them
   // to the bundled Monaco protocol without replacing the shared API.
   const editor = {
@@ -23,7 +23,12 @@ export function install(monaco) {
       });
     },
   };
-  configureMonacoYaml({ ...monaco, editor }, { enableSchemaRequest: false });
+  const yaml = configureMonacoYaml({ ...monaco, editor }, { enableSchemaRequest: false });
+  // Follow the page's schema registry. Referenced schemas have an empty
+  // fileMatch and are only reached through $ref.
+  schemas.subscribe((list) => {
+    yaml.update({ ...yaml.getOptions(), schemas: list });
+  });
   monaco.languages.setLanguageConfiguration("yaml", conf);
   monaco.languages.setMonarchTokensProvider("yaml", language);
 }

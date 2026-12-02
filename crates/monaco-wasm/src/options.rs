@@ -1,5 +1,5 @@
-use crate::EditorError;
 use crate::sys::OnOff;
+use crate::{EditorError, Schemas};
 
 /// Settings used once, when an [`Editor`](crate::Editor) is created.
 ///
@@ -15,6 +15,9 @@ pub struct EditorConfig {
     /// Monaco language ID. Default: `"plaintext"`. Must not be blank.
     pub language: String,
     pub options: EditorOptions,
+    /// Schemas for validation, completion, and hover. Default: empty.
+    /// Applies to JSON, and to YAML with the `monaco-yaml` module.
+    pub schemas: Schemas,
 }
 
 impl Default for EditorConfig {
@@ -24,6 +27,7 @@ impl Default for EditorConfig {
             initial_value: String::new(),
             language: "plaintext".into(),
             options: EditorOptions::default(),
+            schemas: Schemas::default(),
         }
     }
 }
@@ -31,6 +35,7 @@ impl Default for EditorConfig {
 impl EditorConfig {
     pub(crate) fn validate(&self) -> Result<(), EditorError> {
         validate_language(&self.language)?;
+        self.schemas.validate()?;
         self.options.validate()
     }
 }
@@ -142,6 +147,8 @@ mod tests {
     }
 
     #[test]
+    // Each case changes one field of an otherwise valid default.
+    #[allow(clippy::field_reassign_with_default)]
     fn rejects_invalid_values() {
         let mut options = EditorOptions::default();
         options.font_size = f64::NAN;

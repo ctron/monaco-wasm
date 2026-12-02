@@ -13,6 +13,3 @@ crate-type = ["cdylib"]
 monaco-wasm.workspace = true
 wasm-bindgen.workspace = true
 web-sys = { workspace = true, features = ["Document", "Element", "HtmlElement", "Window", "console"] }
-
-[lints]
-workspace = true

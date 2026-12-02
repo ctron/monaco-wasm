@@ -36,6 +36,7 @@
 //! | `modules` | [`Modules`] | empty | Read once on mount; successful registration persists until page unload and is shared by all editors. |
 //! | `language` | `Signal<String>` | `"plaintext"` | Updates the existing model. |
 //! | `options` | `Signal<EditorOptions>` | defaults | Updates the existing editor; see [`EditorOptions`]. |
+//! | `schemas` | `Signal<`[`Schemas`]`>` | empty | JSON Schemas for validation, completion, and hover; updates the existing editor. |
 //! | `class` | `Signal<String>` | none | Classes of the container. |
 //! | `style` | `Signal<String>` | none | Appended to the default `height: 20rem; width: 100%; min-width: 0`. |
 //! | `on_ready` | `UnsyncCallback<EditorHandle>` | none | Called once, after the editor exists. |
@@ -88,7 +89,7 @@
 //! To switch to a different document, call [`EditorHandle::replace_document`], or remount the
 //! component (for example inside a keyed view).
 //!
-//! Changes to `language` and `options` are validated together before either is applied. If applying
+//! Changes to `language`, `options`, and `schemas` are validated together before any is applied. If applying
 //! one fails, the editor keeps running, the error goes to `on_error`, and the change is retried the
 //! next time that value changes.
 //!
@@ -113,7 +114,7 @@ use leptos::html::Div;
 use leptos::prelude::*;
 pub use monaco_wasm::{
     self, ContentChange, EditorError, EditorHandle, EditorOptions, LineNumbers, Module,
-    ModuleContext, Modules, WordWrap, set_theme,
+    ModuleContext, Modules, Schema, Schemas, WordWrap, set_theme,
 };
 use monaco_wasm::{Editor, EditorConfig, validate_language};
 use web_sys::console;
@@ -147,6 +148,10 @@ pub fn MonacoEditor(
     /// Editor options. Default: [`EditorOptions::default`].
     #[prop(into, default = Signal::stored(EditorOptions::default()))]
     options: Signal<EditorOptions>,
+    /// JSON Schemas of the document, for JSON (and YAML with the `monaco-yaml`
+    /// module). Accepts [`Schemas`] or a signal of them. Default: empty.
+    #[prop(optional, into)]
+    schemas: Signal<Schemas>,
     #[prop(optional, into)] class: Signal<String>,
     /// Appended to the default container style.
     #[prop(optional, into)]
@@ -167,8 +172,8 @@ pub fn MonacoEditor(
     // storage owned by this component.
     let editor = StoredValue::new_local(None::<Editor>);
     let error_handler = StoredValue::new_local(on_error);
-    // Last language and options Monaco accepted.
-    let applied = StoredValue::new_local(None::<(String, EditorOptions)>);
+    // Last language, options, and schema Monaco accepted.
+    let applied = StoredValue::new_local(None::<(String, EditorOptions, Schemas)>);
     let failed = RwSignal::new(false);
     let mounted = StoredValue::new(false);
 
@@ -190,7 +195,12 @@ pub fn MonacoEditor(
         config.modules = modules.clone();
         config.language = language.get_untracked();
         config.options = options.get_untracked();
-        let accepted = (config.language.clone(), config.options.clone());
+        config.schemas = schemas.get_untracked();
+        let accepted = (
+            config.language.clone(),
+            config.options.clone(),
+            config.schemas.clone(),
+        );
 
         match Editor::new(&element, config) {
             Ok(mut created) => {
@@ -211,29 +221,32 @@ pub fn MonacoEditor(
         }
     });
 
-    // Applies language/options changes to the existing editor. Both are
-    // validated before either is applied; a failed JS call leaves the field
+    // Applies language/options/schema changes to the existing editor. All
+    // are validated before any is applied; a failed JS call leaves the field
     // unapplied until that value changes again.
-    Effect::new(move |previous: Option<(String, EditorOptions)>| {
-        let current = (language.get(), options.get());
+    Effect::new(move |previous: Option<(String, EditorOptions, Schemas)>| {
+        let current = (language.get(), options.get(), schemas.get());
         let Some(previous) = previous else {
             return current;
         };
         let Some(handle) = editor.with_value(|editor| editor.as_ref().map(Editor::handle)) else {
             return current;
         };
-        let Some((applied_language, applied_options)) = applied.get_value() else {
+        let Some((applied_language, applied_options, applied_schema)) = applied.get_value() else {
             return current;
         };
-        let (new_language, new_options) = &current;
+        let (new_language, new_options, new_schema) = &current;
         let language_update = (*new_language != previous.0 && *new_language != applied_language)
             .then_some(new_language);
         let options_update =
             (*new_options != previous.1 && *new_options != applied_options).then_some(new_options);
+        let schema_update =
+            (*new_schema != previous.2 && *new_schema != applied_schema).then_some(new_schema);
 
         let validation = language_update
             .map_or(Ok(()), |language| validate_language(language))
-            .and_then(|()| options_update.map_or(Ok(()), |options| options.validate()));
+            .and_then(|()| options_update.map_or(Ok(()), |options| options.validate()))
+            .and_then(|()| schema_update.map_or(Ok(()), Schemas::validate));
         if let Err(error) = validation {
             report(on_error, error);
             return current;
@@ -253,6 +266,16 @@ pub fn MonacoEditor(
                 Ok(()) => applied.update_value(|applied| {
                     if let Some(applied) = applied {
                         applied.1 = options.clone();
+                    }
+                }),
+                Err(error) => report(on_error, error),
+            }
+        }
+        if let Some(schema) = schema_update {
+            match handle.set_schemas(schema) {
+                Ok(()) => applied.update_value(|applied| {
+                    if let Some(applied) = applied {
+                        applied.2 = schema.clone();
                     }
                 }),
                 Err(error) => report(on_error, error),

@@ -15,15 +15,15 @@
     "yaml": "2.9.1"
   },
   "inputs": {
-    "build.mjs": "51cbedd26fa017d1b5ca2c560a839c3a168778888c9c4e9374781bf5a790917f",
+    "build.mjs": "40c10e9f436b3c0ad3949981d05af3445b502a4b7906080505a829346b092868",
     "package-lock.json": "c11f042158607bb7964f2118d278ac261bbb6ea3f2e9274099426a0a27b014a8",
-    "src/main.js": "6ad53b285d12fdb8567ee8f9ca770d68c2f3a76ed6a8c5c6d271f6d7b4a56ae7",
+    "src/main.js": "098919854a8318a14088caeee5aa033fcfe2698646ee0455a51b08f7fbfa34fd",
     "l10n-LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
     "../runtime/source-patches.mjs": "c0a99a8b4de44e89cc91162cae1305c4223941953f90f4f57444e1e7ad69f6ce"
   },
   "bytes": {
-    "main": 26206,
+    "main": 26268,
     "worker": 1059738
   },
-  "sha256": "92150be3841b85e056338417b0a9bbb5139ea95f1589b14db5e69a54d23972c9"
+  "sha256": "012d2dd88fd59aa3e3b9eae6c4e25a1f008c30a426576a5c864c224a8f7defcc"
 }

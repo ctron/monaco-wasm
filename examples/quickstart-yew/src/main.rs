@@ -9,8 +9,8 @@ use js_sys::Array;
 use monaco_yaml::Yaml;
 use monaco_yew::Modules;
 use monaco_yew::{
-    ContentChange, EditorError, EditorHandle, EditorOptions, LineNumbers, MonacoEditor, WordWrap,
-    set_theme,
+    ContentChange, EditorError, EditorHandle, EditorOptions, LineNumbers, MonacoEditor, Schemas,
+    WordWrap, set_theme,
 };
 use serde_json::{Value, from_str, to_string_pretty};
 use wasm_bindgen::{JsCast, JsValue};
@@ -29,20 +29,37 @@ const SAMPLE: &str = r#"{
     "fontSize": 14,
     "wordWrap": false
   },
-  "tip": "Delete a comma or a quote to see JSON diagnostics."
+  "tip": "Press Ctrl+Space inside \"editor\" for schema completion, or delete a comma to see diagnostics."
 }
 "#;
 
-const USAGE: &str = r#"[dependencies]
-yew = { version = "0.23", features = ["csr"] }
-monaco-yew = "0.2"
-
-use monaco_yew::MonacoEditor;
-use yew::prelude::*;
-
-#[function_component(App)]
-fn app() -> Html {
-    html! { <MonacoEditor language="json" initial_value="{}" /> }
+/// Describes the sample, for completion (Ctrl+Space), hover, and validation.
+/// It also applies after switching the language to YAML.
+const SCHEMA: &str = r#"{
+  "type": "object",
+  "properties": {
+    "name": { "type": "string", "description": "Project name" },
+    "description": { "type": "string", "description": "One-line summary" },
+    "features": {
+      "type": "array",
+      "description": "What the editor brings",
+      "items": { "type": "string" },
+      "uniqueItems": true
+    },
+    "editor": {
+      "type": "object",
+      "description": "Editor settings",
+      "properties": {
+        "fontSize": { "type": "number", "minimum": 8, "maximum": 40 },
+        "wordWrap": { "type": "boolean" },
+        "theme": { "enum": ["vs", "vs-dark", "hc-light", "hc-black"] }
+      },
+      "additionalProperties": false
+    },
+    "tip": { "type": "string" }
+  },
+  "required": ["name"],
+  "additionalProperties": false
 }"#;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -131,6 +148,116 @@ fn download(text: &str, file_name: &str) -> Result<(), JsValue> {
     link.set_download(file_name);
     link.click();
     Url::revoke_object_url(&url)
+}
+
+/// Statements setting the options that differ from the defaults, and the
+/// crate items they name.
+fn changed_options(options: &EditorOptions) -> (Vec<String>, Vec<&'static str>) {
+    let defaults = EditorOptions::default();
+    let mut lines = Vec::new();
+    let mut names = Vec::new();
+    if options.read_only != defaults.read_only {
+        lines.push(format!("options.read_only = {};", options.read_only));
+    }
+    if options.font_size != defaults.font_size {
+        lines.push(format!("options.font_size = {:?};", options.font_size));
+    }
+    if options.word_wrap != defaults.word_wrap {
+        lines.push(format!(
+            "options.word_wrap = WordWrap::{:?};",
+            options.word_wrap
+        ));
+        names.push("WordWrap");
+    }
+    if options.minimap_enabled != defaults.minimap_enabled {
+        lines.push(format!(
+            "options.minimap_enabled = {};",
+            options.minimap_enabled
+        ));
+    }
+    if options.line_numbers != defaults.line_numbers {
+        lines.push(format!(
+            "options.line_numbers = LineNumbers::{:?};",
+            options.line_numbers
+        ));
+        names.push("LineNumbers");
+    }
+    if options.aria_label != defaults.aria_label {
+        lines.push(format!(
+            "options.aria_label = {:?}.into();",
+            options.aria_label
+        ));
+    }
+    if !lines.is_empty() {
+        names.push("EditorOptions");
+    }
+    (lines, names)
+}
+
+/// A `use` line for `names` from `krate`, sorted as rustfmt sorts them.
+fn use_line(krate: &str, mut names: Vec<&str>) -> String {
+    names.sort_unstable();
+    match names.as_slice() {
+        [name] => format!("use {krate}::{name};\n"),
+        _ => format!("use {krate}::{{{}}};\n", names.join(", ")),
+    }
+}
+
+/// The "Use it in your app" snippet, following the current settings.
+fn usage(theme: Theme, language: &str, options: &EditorOptions) -> String {
+    let yaml = language == "yaml";
+    let (option_lines, mut names) = changed_options(options);
+    names.push("MonacoEditor");
+    let mut body = String::new();
+    if theme != Theme::Light {
+        names.push("set_theme");
+        body += &format!(
+            "    use_effect_with((), |_| {{\n        let _ = set_theme({:?});\n    }});\n",
+            theme.monaco_name()
+        );
+    }
+    if !option_lines.is_empty() {
+        body += "    let mut options = EditorOptions::default();\n";
+        for line in &option_lines {
+            body += &format!("    {line}\n");
+        }
+    }
+    let mut attrs = vec![format!("language={language:?}")];
+    if language == "json" {
+        attrs.push(r#"initial_value="{}""#.into());
+    }
+    if yaml {
+        names.push("Modules");
+        attrs.push("modules={Modules::from([Yaml])}".into());
+    }
+    if !option_lines.is_empty() {
+        attrs.push("{options}".into());
+    }
+    let one_line = format!("    html! {{ <MonacoEditor {} /> }}", attrs.join(" "));
+    let element = if one_line.len() <= 80 {
+        one_line
+    } else {
+        let attrs: String = attrs.iter().map(|a| format!("            {a}\n")).collect();
+        format!("    html! {{\n        <MonacoEditor\n{attrs}        />\n    }}")
+    };
+    let (dependency, use_yaml) = if yaml {
+        ("\nmonaco-yaml = \"0.2\"", "use monaco_yaml::Yaml;\n")
+    } else {
+        ("", "")
+    };
+    let use_yew = use_line("monaco_yew", names);
+    format!(
+        r#"[dependencies]
+yew = {{ version = "0.23", features = ["csr"] }}
+monaco-yew = "0.2"{dependency}
+
+{use_yaml}{use_yew}use yew::prelude::*;
+
+#[function_component(App)]
+fn app() -> Html {{
+{body}{element}
+}}"#
+    )
 }
 
 #[function_component(App)]
@@ -251,6 +378,7 @@ fn app() -> Html {
         })
     };
 
+    let snippet = usage(*theme, &language, &options);
     let page_class = classes!("app", theme.is_dark().then_some("dark"));
     let last_change = match status.version {
         None => "No changes yet".to_string(),
@@ -332,6 +460,7 @@ fn app() -> Html {
                     style="height: 100%"
                     language={(*language).clone()}
                     initial_value={SAMPLE}
+                    schemas={Schemas::from(SCHEMA)}
                     options={(*options).clone()}
                     {on_ready}
                     {on_change}
@@ -348,7 +477,7 @@ fn app() -> Html {
 
             <details class="usage">
                 <summary>{"Use it in your app"}</summary>
-                <pre><code>{USAGE}</code></pre>
+                <pre><code>{snippet}</code></pre>
             </details>
         </div>
     }

@@ -29,6 +29,3 @@ web-sys = { workspace = true, features = ["HtmlElement", "console"] }
 wasm-bindgen-futures.workspace = true
 wasm-bindgen-test.workspace = true
 web-sys = { workspace = true, features = ["Document", "Element", "HtmlElement", "Window"] }
-
-[lints]
-workspace = true

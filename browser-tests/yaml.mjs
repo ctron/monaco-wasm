@@ -119,9 +119,35 @@ try {
     });
   expect(true, "YAML worker reports invalid syntax");
   await page.keyboard.press("Control+A");
-  await page.keyboard.type("valid: true");
+  await page.keyboard.type("name: valid\n");
   await page.waitForFunction(() => !document.querySelector(".squiggly-error"));
   expect(true, "correcting YAML clears diagnostics");
+
+  // The schema drives completion...
+  await page.keyboard.press("Control+Space");
+  const suggestions = await page
+    .waitForFunction(
+      () => {
+        const labels = [...document.querySelectorAll(".suggest-widget .monaco-list-row")].map(
+          (row) => row.getAttribute("aria-label") ?? "",
+        );
+        return labels.some((l) => l.includes("mode")) && labels.some((l) => l.includes("port"))
+          ? labels
+          : null;
+      },
+      null,
+      { timeout: 15000 },
+    )
+    .then((handle) => handle.jsonValue(), () => []);
+  expect(suggestions.length > 0, "schema properties are suggested");
+  await page.keyboard.press("Escape");
+
+  // ...and validation, including the referenced definition.
+  await page.keyboard.type("port: 70000");
+  const warned = await page
+    .waitForSelector(".squiggly-warning", { timeout: 15000 })
+    .then(() => true, () => false);
+  expect(warned, "referenced schema definition is enforced");
   expect(problems.length === 0, `no browser errors: ${problems.join("; ")}`);
   expect(external.length === 0, `no external requests: ${external.join("; ")}`);
 } finally {

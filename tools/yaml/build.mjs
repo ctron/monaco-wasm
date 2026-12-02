@@ -62,7 +62,7 @@ if (
   )
 )
   throw new Error("YAML bundles a second editor");
-const source = `function loadModule(__monaco) {\n${main.outputFiles[0].text}\nreturn yamlModule;\n}\nconst workerSource = ${JSON.stringify(worker.outputFiles[0].text)};\nlet workerUrl;\nexport function createWorker() {\n  return () => {\n    workerUrl ??= URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));\n    return new Worker(workerUrl, { name: 'yaml' });\n  };\n}\nexport function install(monaco) { loadModule(monaco).install(monaco); }\n`;
+const source = `function loadModule(__monaco) {\n${main.outputFiles[0].text}\nreturn yamlModule;\n}\nconst workerSource = ${JSON.stringify(worker.outputFiles[0].text)};\nlet workerUrl;\nexport function createWorker() {\n  return () => {\n    workerUrl ??= URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));\n    return new Worker(workerUrl, { name: 'yaml' });\n  };\n}\nexport function install(monaco, schemas) { loadModule(monaco).install(monaco, schemas); }\n`;
 const names = new Set();
 for (const result of [main, worker])
   for (const path of Object.keys(result.metafile.inputs)) {

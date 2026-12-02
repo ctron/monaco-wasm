@@ -3,7 +3,7 @@ use crate::sys::{
     self, ChangeRelay, Disposable, EditorApi, EditorUpdateOptions, MinimapOptions,
     StandaloneCodeEditor, StandaloneEditorConstructionOptions, TextModel,
 };
-use crate::{EditorConfig, EditorError, EditorOptions};
+use crate::{EditorConfig, EditorError, EditorOptions, Schemas};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use wasm_bindgen::prelude::*;
@@ -76,6 +76,10 @@ impl State {
         );
         record(
             &mut first_error,
+            sys::clear_model_schema(&self.model).map_err(EditorError::js("clear schema")),
+        );
+        record(
+            &mut first_error,
             self.model
                 .try_dispose()
                 .map_err(EditorError::js("dispose model")),
@@ -92,6 +96,24 @@ impl State {
         }
 
         first_error.map_or(Ok(()), Err)
+    }
+}
+
+fn apply_schemas(model: &TextModel, schemas: &Schemas) -> Result<(), EditorError> {
+    if schemas.is_empty() {
+        return sys::clear_model_schema(model).map_err(EditorError::js("clear schema"));
+    }
+    let (uris, texts) = schemas
+        .entries()?
+        .into_iter()
+        .map(|(uri, text)| (uri.to_owned(), text.to_owned()))
+        .unzip();
+    let has_root = schemas.root().is_some();
+    match sys::set_model_schema(model, has_root, uris, texts)
+        .map_err(EditorError::js("set schema"))?
+    {
+        Some(message) => Err(EditorError::InvalidOptions(message)),
+        None => Ok(()),
     }
 }
 
@@ -136,9 +158,12 @@ impl Editor {
 
         let api = sys::editor_api().map_err(EditorError::js("initialize runtime"))?;
         config.modules.initialize()?;
-        let model = api
-            .try_create_model(&config.initial_value, &config.language)
+        let model = sys::create_editor_model(&config.initial_value, &config.language)
             .map_err(EditorError::js("create model"))?;
+        if let Err(error) = apply_schemas(&model, &config.schemas) {
+            let _ = model.try_dispose();
+            return Err(error);
+        }
 
         let construction = StandaloneEditorConstructionOptions::builder()
             .model(&model)
@@ -266,6 +291,14 @@ impl EditorHandle {
             .model
             .try_set_value(value)
             .map_err(EditorError::js("set value"))
+    }
+
+    /// Replaces the editor's schemas; empty [`Schemas`] remove them.
+    /// Invalid schemas are rejected with [`EditorError::InvalidOptions`] and
+    /// leave the previous ones in place.
+    pub fn set_schemas(&self, schemas: &Schemas) -> Result<(), EditorError> {
+        schemas.validate()?;
+        apply_schemas(&self.live()?.model, schemas)
     }
 
     pub fn set_language(&self, language: &str) -> Result<(), EditorError> {

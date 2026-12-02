@@ -112,6 +112,15 @@ impl ModuleContext {
         sys::module_monaco().map_err(EditorError::js("initialize runtime"))
     }
 
+    /// The page's schema registry: an object whose `subscribe(listener)`
+    /// calls `listener(list)` immediately and after every change, with entries
+    /// shaped like Monaco's `{ uri, fileMatch, schema }`, and returns an
+    /// unsubscribe function. Language services keep their schemas in sync
+    /// with it; see [`Schemas`](crate::Schemas).
+    pub fn schemas(&self) -> Result<JsValue, EditorError> {
+        sys::schema_registry().map_err(EditorError::js("initialize runtime"))
+    }
+
     /// Installs a worker factory. Existing labels cannot be replaced.
     pub fn register_worker(
         &self,

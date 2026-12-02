@@ -31,6 +31,7 @@
 //! | `modules` | [`Modules`] | empty | Read once on mount; successful registration persists until page unload and is shared by all editors. |
 //! | `language` | `AttrValue` | `"plaintext"` | Updates the existing model. |
 //! | `options` | [`EditorOptions`] | defaults | Updates the existing editor. |
+//! | `schemas` | [`Schemas`] | empty | JSON Schemas for validation, completion, and hover; updates the existing editor. |
 //! | `class` | `Classes` | none | Classes of the container. |
 //! | `style` | `AttrValue` | none | Appended to the default `height: 20rem; width: 100%; min-width: 0`. |
 //! | `on_ready` | `Callback<EditorHandle>` | none | Called once, after the editor exists. |
@@ -82,7 +83,7 @@
 //! To switch to a different document, call [`EditorHandle::replace_document`], or remount the
 //! component with a new `key`. Changing `initial_value` alone does nothing.
 //!
-//! Changes to `language` and `options` are validated together before either is applied. If applying
+//! Changes to `language`, `options`, and `schemas` are validated together before any is applied. If applying
 //! one fails, the editor keeps running, the error goes to `on_error`, and the change is retried the
 //! next time that prop changes.
 //!
@@ -96,7 +97,7 @@
 
 pub use monaco_wasm::{
     self, ContentChange, EditorError, EditorHandle, EditorOptions, LineNumbers, Module,
-    ModuleContext, Modules, WordWrap, set_theme,
+    ModuleContext, Modules, Schema, Schemas, WordWrap, set_theme,
 };
 use monaco_wasm::{Editor, EditorConfig, validate_language};
 use web_sys::{HtmlElement, console};
@@ -120,6 +121,10 @@ pub struct MonacoEditorProps {
     /// Applied on mount and whenever the value changes.
     #[prop_or_default]
     pub options: EditorOptions,
+    /// JSON Schemas of the document, for JSON (and YAML with the `monaco-yaml`
+    /// module). Applied on mount and whenever the value changes.
+    #[prop_or_default]
+    pub schemas: Schemas,
     #[prop_or_default]
     pub class: Classes,
     /// Appended to the default container style.
@@ -146,9 +151,10 @@ pub struct MonacoEditor {
     host: NodeRef,
     editor: Option<Editor>,
     failed: bool,
-    /// Last language and options Monaco accepted.
+    /// Last language, options, and schema Monaco accepted.
     applied_language: AttrValue,
     applied_options: EditorOptions,
+    applied_schemas: Schemas,
 }
 
 fn report(props: &MonacoEditorProps, error: EditorError) {
@@ -169,6 +175,7 @@ impl MonacoEditor {
         config.modules = props.modules.clone();
         config.language = props.language.to_string();
         config.options = props.options.clone();
+        config.schemas = props.schemas.clone();
 
         match Editor::new(&host, config) {
             Ok(mut editor) => {
@@ -176,6 +183,7 @@ impl MonacoEditor {
                 editor.set_on_change(move |change| link.send_message(Msg::Changed(change)));
                 self.applied_language = props.language.clone();
                 self.applied_options = props.options.clone();
+                self.applied_schemas = props.schemas.clone();
                 let handle = editor.handle();
                 self.editor = Some(editor);
                 if let Some(on_ready) = &props.on_ready {
@@ -187,9 +195,9 @@ impl MonacoEditor {
         }
     }
 
-    /// Applies changed language/options props. Both are validated before
-    /// either is applied; a failed JS call leaves the field unapplied until
-    /// that prop changes again.
+    /// Applies changed language/options/schemas props. All are validated
+    /// before any is applied; a failed JS call leaves the field unapplied
+    /// until that prop changes again.
     fn apply_updates(&mut self, ctx: &Context<Self>, old: &MonacoEditorProps) {
         let Some(editor) = &self.editor else {
             return;
@@ -199,13 +207,16 @@ impl MonacoEditor {
             .then_some(&props.language);
         let options = (props.options != old.options && props.options != self.applied_options)
             .then_some(&props.options);
-        if language.is_none() && options.is_none() {
+        let schema = (props.schemas != old.schemas && props.schemas != self.applied_schemas)
+            .then_some(&props.schemas);
+        if language.is_none() && options.is_none() && schema.is_none() {
             return;
         }
 
         let validation = language
             .map_or(Ok(()), |language| validate_language(language))
-            .and_then(|()| options.map_or(Ok(()), |options| options.validate()));
+            .and_then(|()| options.map_or(Ok(()), |options| options.validate()))
+            .and_then(|()| schema.map_or(Ok(()), Schemas::validate));
         if let Err(error) = validation {
             report(props, error);
             return;
@@ -224,6 +235,12 @@ impl MonacoEditor {
                 Err(error) => report(props, error),
             }
         }
+        if let Some(schema) = schema {
+            match handle.set_schemas(schema) {
+                Ok(()) => self.applied_schemas = schema.clone(),
+                Err(error) => report(props, error),
+            }
+        }
     }
 }
 
@@ -238,6 +255,7 @@ impl Component for MonacoEditor {
             failed: false,
             applied_language: AttrValue::default(),
             applied_options: EditorOptions::default(),
+            applied_schemas: Schemas::default(),
         }
     }
 

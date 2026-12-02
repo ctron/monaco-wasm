@@ -29,6 +29,3 @@ web-sys = { workspace = true, features = ["Document", "Element", "HtmlElement", 
 # Creates the editor in the browser. Enable it for web builds (and the client
 # side of fullstack apps), not for server builds.
 web = ["dioxus/web", "dioxus/mounted"]
-
-[lints]
-workspace = true

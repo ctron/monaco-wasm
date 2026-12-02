@@ -21,9 +21,6 @@ wasm-bindgen = { workspace = true, optional = true }
 hydrate = ["leptos/hydrate", "monaco-leptos/hydrate", "dep:wasm-bindgen"]
 ssr = ["dep:axum", "dep:leptos_axum", "dep:tokio", "leptos/ssr", "monaco-leptos/ssr"]
 
-[lints]
-workspace = true
-
 [package.metadata.leptos]
 output-name = "leptos-hydrate"
 site-root = "target/site"

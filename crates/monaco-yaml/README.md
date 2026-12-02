@@ -24,6 +24,9 @@ Modules initialize before the editor and model. Successful registration happens
 once per page and is visible to all editors. Disposing an editor does not unregister
 YAML. Initialization failures use the editor's existing error path.
 
-Includes validation, completion, hover, and formatting. Remote schema requests
-are disabled. Runtime and worker assets are bundled; consumers need no npm,
+Includes validation, completion, hover, and formatting. An editor's JSON
+Schemas (`EditorConfig::schemas`, `EditorHandle::set_schemas`, or the components'
+`schemas` prop), including the schemas the root references, drives YAML completion,
+hover, and validation just as it does for JSON. Remote schema requests are
+disabled. Runtime and worker assets are bundled; consumers need no npm,
 CDN, or worker configuration. Uses the core runtime's documented CSP.
