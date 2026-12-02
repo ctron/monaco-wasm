@@ -15,6 +15,7 @@ no npm install, CDN, or worker configuration.
 | [`monaco-leptos`](crates/monaco-leptos) | A `MonacoEditor` component for Leptos 0.8 (CSR, SSR, hydration) | [docs.rs](https://docs.rs/monaco-leptos) |
 | [`monaco-dioxus`](crates/monaco-dioxus) | A `MonacoEditor` component for Dioxus 0.7 (web, fullstack) | [docs.rs](https://docs.rs/monaco-dioxus) |
 | [`monaco-wasm`](crates/monaco-wasm) | The framework-free core: plain Rust/WASM, or your own integration | [docs.rs](https://docs.rs/monaco-wasm) |
+| [`monaco-yaml`](crates/monaco-yaml) | Optional YAML support (validation, completion, hover, formatting) for any of the above | [docs.rs](https://docs.rs/monaco-yaml) |
 
 The documentation covers the properties, reading and replacing the text, editor options,
 server-side rendering, and deployment (including Content Security Policy requirements).
@@ -118,9 +119,10 @@ use monaco_yew::{MonacoEditor, Modules};
 use monaco_yaml::Yaml;
 use yew::prelude::*;
 
-# fn example() -> Html {
-html! { <MonacoEditor language="yaml" modules={Modules::from([Yaml])} /> }
-# }
+#[function_component(App)]
+fn app() -> Html {
+    html! { <MonacoEditor language="yaml" modules={Modules::from([Yaml])} /> }
+}
 ```
 
 Leptos accepts `modules=[Yaml]` and Dioxus accepts `modules: [Yaml]`.
