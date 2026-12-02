@@ -23,6 +23,9 @@ fn app() -> Html {
 }
 ```
 
+YAML support comes from [`monaco-yaml`](https://crates.io/crates/monaco-yaml), and JSON Schemas
+are given with the `schemas` prop; see [`monaco-wasm`](https://crates.io/crates/monaco-wasm).
+
 The [documentation](https://docs.rs/monaco-yew) covers the properties, reading and replacing
 the text, changing options, and deployment.
 

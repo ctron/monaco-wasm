@@ -6,7 +6,7 @@
 //! ```toml
 //! [dependencies]
 //! yew = { version = "0.23", features = ["csr"] }
-//! monaco-yew = "0.3"
+#![doc = concat!("monaco-yew = \"", env!("CARGO_PKG_VERSION_MAJOR"), ".", env!("CARGO_PKG_VERSION_MINOR"), "\"")]
 //! ```
 //!
 //! # Example
