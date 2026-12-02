@@ -10,7 +10,7 @@
 //! ```toml
 //! [dependencies]
 //! leptos = { version = "0.8", features = ["csr"] }
-//! monaco-leptos = { version = "0.3", features = ["csr"] }
+#![doc = concat!("monaco-leptos = { version = \"", env!("CARGO_PKG_VERSION_MAJOR"), ".", env!("CARGO_PKG_VERSION_MINOR"), "\", features = [\"csr\"] }")]
 //! ```
 //!
 //! # Example

@@ -21,6 +21,14 @@ use web_sys::{
 use yew::Renderer;
 use yew::prelude::*;
 
+/// The crates' version as a `major.minor` dependency requirement: the
+/// quickstarts share the workspace version with the crates.
+const VERSION: &str = concat!(
+    env!("CARGO_PKG_VERSION_MAJOR"),
+    ".",
+    env!("CARGO_PKG_VERSION_MINOR")
+);
+
 const SAMPLE: &str = r#"{
   "name": "monaco-yew",
   "description": "Monaco in Yew, from Cargo dependencies only",
@@ -241,15 +249,18 @@ fn usage(theme: Theme, language: &str, options: &EditorOptions) -> String {
         format!("    html! {{\n        <MonacoEditor\n{attrs}        />\n    }}")
     };
     let (dependency, use_yaml) = if yaml {
-        ("\nmonaco-yaml = \"0.3\"", "use monaco_yaml::Yaml;\n")
+        (
+            format!("\nmonaco-yaml = \"{VERSION}\""),
+            "use monaco_yaml::Yaml;\n",
+        )
     } else {
-        ("", "")
+        (String::new(), "")
     };
     let use_yew = use_line("monaco_yew", names);
     format!(
         r#"[dependencies]
 yew = {{ version = "0.23", features = ["csr"] }}
-monaco-yew = "0.3"{dependency}
+monaco-yew = "{VERSION}"{dependency}
 
 {use_yaml}{use_yew}use yew::prelude::*;
 

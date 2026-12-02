@@ -16,6 +16,14 @@ use serde_json::{Value, from_str, to_string_pretty};
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{Blob, BlobPropertyBag, HtmlAnchorElement, Url, console, window};
 
+/// The crates' version as a `major.minor` dependency requirement: the
+/// quickstarts share the workspace version with the crates.
+const VERSION: &str = concat!(
+    env!("CARGO_PKG_VERSION_MAJOR"),
+    ".",
+    env!("CARGO_PKG_VERSION_MINOR")
+);
+
 const SAMPLE: &str = r#"{
   "name": "monaco-dioxus",
   "description": "Monaco in Dioxus, from Cargo dependencies only",
@@ -238,15 +246,18 @@ fn usage(theme: Theme, language: &str, options: &EditorOptions) -> String {
         format!("    rsx! {{\n        MonacoEditor {{\n{attrs}        }}\n    }}")
     };
     let (dependency, use_yaml) = if yaml {
-        ("\nmonaco-yaml = \"0.3\"", "use monaco_yaml::Yaml;\n")
+        (
+            format!("\nmonaco-yaml = \"{VERSION}\""),
+            "use monaco_yaml::Yaml;\n",
+        )
     } else {
-        ("", "")
+        (String::new(), "")
     };
     let use_dioxus = use_line("monaco_dioxus", names);
     format!(
         r#"[dependencies]
 dioxus = {{ version = "0.7", features = ["web"] }}
-monaco-dioxus = {{ version = "0.3", features = ["web"] }}{dependency}
+monaco-dioxus = {{ version = "{VERSION}", features = ["web"] }}{dependency}
 
 use dioxus::prelude::*;
 {use_dioxus}{use_yaml}

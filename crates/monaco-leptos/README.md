@@ -26,6 +26,12 @@ fn App() -> impl IntoView {
 }
 ```
 
+For server-side rendering with cargo-leptos, see the
+[`leptos-hydrate` example](https://github.com/ctron/monaco-wasm/tree/main/examples/leptos-hydrate).
+
+YAML support comes from [`monaco-yaml`](https://crates.io/crates/monaco-yaml), and JSON Schemas
+are given with the `schemas` prop; see [`monaco-wasm`](https://crates.io/crates/monaco-wasm).
+
 The [documentation](https://docs.rs/monaco-leptos) covers the properties, reading and replacing
 the text, changing options, server-side rendering and hydration, and deployment.
 

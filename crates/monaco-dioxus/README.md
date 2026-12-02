@@ -26,6 +26,12 @@ fn App() -> Element {
 }
 ```
 
+For a fullstack app built with `dx`, see the
+[`dioxus-hydrate` example](https://github.com/ctron/monaco-wasm/tree/main/examples/dioxus-hydrate).
+
+YAML support comes from [`monaco-yaml`](https://crates.io/crates/monaco-yaml), and JSON Schemas
+are given with the `schemas` prop; see [`monaco-wasm`](https://crates.io/crates/monaco-wasm).
+
 The [documentation](https://docs.rs/monaco-dioxus) covers the properties, reading and replacing
 the text, changing options, fullstack apps, and deployment.
 
