@@ -50,9 +50,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: obi1kenobi/cargo-semver-checks-action@v2
-        with:
-          # Not on crates.io yet, so there is no baseline. Drop after its first release.
-          exclude: monaco-yaml
 
   # The crates' browser tests, in the workspace: tests/ is not packaged.
   browser:
