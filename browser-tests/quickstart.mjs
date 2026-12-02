@@ -117,7 +117,7 @@ for (const part of ['set_theme("vs-dark")', "options.minimap_enabled = true;", "
 await page.selectOption("nav select >> nth=1", "yaml"); await page.waitForTimeout(300);
 check(await page.evaluate(() => document.querySelector(".squiggly-error") === null), "YAML has no JSON diagnostics");
 const yaml = await snippet(page);
-check(yaml.includes('monaco-yaml = "0.2"') && yaml.includes("use monaco_yaml::Yaml;") && /language[=:] ?"yaml"/.test(yaml), "usage snippet adds the YAML module");
+check(yaml.includes('monaco-yaml = "0.3"') && yaml.includes("use monaco_yaml::Yaml;") && /language[=:] ?"yaml"/.test(yaml), "usage snippet adds the YAML module");
 await page.selectOption("nav select >> nth=1", "plaintext"); await page.waitForTimeout(200);
 check(await page.evaluate(() => document.querySelector(".squiggly-error") === null), "plain text has no JSON diagnostics");
 check(!(await snippet(page)).includes("Yaml"), "usage snippet drops the YAML module again");
