@@ -46,4 +46,24 @@ extern "C" {
     pub fn unregister_module_worker(label: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(catch, js_name = registerModuleWorker)]
     pub fn register_module_worker(label: &str, factory: &Function) -> Result<(), JsValue>;
+    #[wasm_bindgen(catch, js_name = getSchemaRegistry)]
+    pub fn schema_registry() -> Result<JsValue, JsValue>;
+
+    /// Creates a model with a page-unique URI, which schemas attach to.
+    #[wasm_bindgen(catch, js_name = createEditorModel)]
+    pub fn create_editor_model(value: &str, language: &str) -> Result<TextModel, JsValue>;
+    /// The first entry is the model's root schema when `has_root` is set.
+    /// Returns an error message for invalid schemas, without changing anything.
+    #[wasm_bindgen(catch, js_name = setModelSchema)]
+    pub fn set_model_schema(
+        model: &TextModel,
+        has_root: bool,
+        uris: Vec<String>,
+        texts: Vec<String>,
+    ) -> Result<Option<String>, JsValue>;
+    #[wasm_bindgen(catch, js_name = clearModelSchema)]
+    pub fn clear_model_schema(model: &TextModel) -> Result<(), JsValue>;
+    /// Schema URIs registered on the page and not yet released.
+    #[wasm_bindgen(js_name = registeredSchemaCount)]
+    pub fn registered_schema_count() -> u32;
 }

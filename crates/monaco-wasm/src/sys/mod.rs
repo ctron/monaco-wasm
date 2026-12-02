@@ -15,10 +15,11 @@ mod generated;
 mod manual;
 
 pub use generated::*;
-pub use manual::{ChangeRelay, active_relay_count};
+pub use manual::{ChangeRelay, active_relay_count, registered_schema_count};
 pub(crate) use manual::{
-    mark_module_registered, module_monaco, module_registered, queue_microtask,
-    register_module_worker, unregister_module_worker,
+    clear_model_schema, create_editor_model, mark_module_registered, module_monaco,
+    module_registered, queue_microtask, register_module_worker, schema_registry, set_model_schema,
+    unregister_module_worker,
 };
 use wasm_bindgen::JsValue;
 

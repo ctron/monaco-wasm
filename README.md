@@ -138,13 +138,61 @@ can be retried. Applications without the YAML crate ship none of its assets.
 The YAML module includes highlighting, validation, completion, hover, and
 formatting. Remote schema downloads are disabled.
 
+## JSON Schema
+
+Give an editor JSON Schemas to get completion, hover documentation, and validation. It works for
+JSON out of the box and for YAML with the `monaco-yaml` module, and keeps applying when the
+editor's language changes. Every component has a `schemas` prop; plain WASM applications set
+`EditorConfig::schemas` or call `EditorHandle::set_schemas`. The default is empty: no schema.
+
+```rust
+use monaco_yew::{MonacoEditor, Schemas};
+use yew::prelude::*;
+
+const SCHEMA: &str = r#"{
+  "type": "object",
+  "properties": { "mode": { "enum": ["fast", "safe"] } },
+  "required": ["mode"]
+}"#;
+
+#[function_component(App)]
+fn app() -> Html {
+    html! { <MonacoEditor language="json" schemas={Schemas::from(SCHEMA)} /> }
+}
+```
+
+`Schemas::new(root)` takes the schema that applies to the document. Schemas it points at with
+`$ref` are added with `add` (or `extend`), each under the URI it is referenced by, and may
+reference each other. They are resolved within the editor's schemas; nothing is downloaded:
+
+```rust
+use monaco_wasm::{Schema, Schemas};
+
+let mut schemas = Schemas::new(
+    Schema::new(r#"{ "properties": { "network": { "$ref": "network.json" } } }"#)
+        .with_uri("https://example.com/schemas/deployment.json"),
+);
+schemas.add(
+    Schema::new(r#"{ "properties": { "port": { "$ref": "common.json#/definitions/port" } } }"#)
+        .with_uri("https://example.com/schemas/network.json"),
+);
+schemas.add(
+    Schema::new(r#"{ "definitions": { "port": { "type": "integer", "maximum": 65535 } } }"#)
+        .with_uri("https://example.com/schemas/common.json"),
+);
+```
+
+Relative references resolve against the URI of the schema they appear in, so give the root a URI
+when using them, and use hierarchical URIs (`https://…`). Editors on one page can use the same
+schema URI as long as its text is the same. See [`examples/yaml-basic`](examples/yaml-basic).
+
 ## Compatibility
 
 | Component | Support |
 | --- | --- |
 | Rust | 1.88 or newer |
 | Monaco | 0.57.0 (bundled) |
-| Languages | JSON (with validation), plain text; YAML through `monaco-yaml` |
+| Languages | JSON (with validation and JSON Schema), plain text; YAML (with JSON Schema) through `monaco-yaml` |
 | Yew | 0.23 |
 | Leptos | 0.8 |
 | Dioxus | 0.7 (web, fullstack) |

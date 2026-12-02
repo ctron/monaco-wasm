@@ -10,6 +10,3 @@ publish = false
 monaco-yew.workspace = true
 web-sys = { workspace = true, features = ["console"] }
 yew = { workspace = true, features = ["csr"] }
-
-[lints]
-workspace = true

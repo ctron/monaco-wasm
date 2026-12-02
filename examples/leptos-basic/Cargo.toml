@@ -10,6 +10,3 @@ publish = false
 leptos = { workspace = true, features = ["csr"] }
 monaco-leptos = { workspace = true, features = ["csr"] }
 web-sys = { workspace = true, features = ["console"] }
-
-[lints]
-workspace = true

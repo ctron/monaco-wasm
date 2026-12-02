@@ -30,6 +30,3 @@ web-sys = { workspace = true, features = ["Document", "Element", "HtmlElement", 
 csr = ["leptos/csr"]
 hydrate = ["leptos/hydrate"]
 ssr = ["leptos/ssr"]
-
-[lints]
-workspace = true

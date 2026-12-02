@@ -49,6 +49,7 @@
 //! | `modules` | [`Modules`] | empty | Read once on mount; successful registration persists until page unload and is shared by all editors. |
 //! | `language` | `String` | `"plaintext"` | Updates the existing model. |
 //! | `options` | [`EditorOptions`] | defaults | Updates the existing editor. |
+//! | `schemas` | [`Schemas`] | empty | JSON Schemas for validation, completion, and hover; updates the existing editor. |
 //! | `class` | `String` | empty | Classes of the container. |
 //! | `style` | `String` | empty | Appended to the default `height: 20rem; width: 100%; min-width: 0`. |
 //! | `on_ready` | `EventHandler<EditorHandle>` | none | Called once, after the editor exists. |
@@ -98,7 +99,7 @@
 //! To switch to a different document, call [`EditorHandle::replace_document`], or remount the
 //! component with a new `key`. Changing `initial_value` alone does nothing.
 //!
-//! Changes to `language` and `options` are validated together before either is applied. If
+//! Changes to `language`, `options`, and `schemas` are validated together before any is applied. If
 //! applying one fails, the editor keeps running, the error goes to `on_error`, and the change is
 //! retried the next time that prop changes.
 //!
@@ -108,7 +109,7 @@
 use dioxus::prelude::*;
 pub use monaco_wasm::{
     self, ContentChange, EditorError, EditorHandle, EditorOptions, LineNumbers, Module,
-    ModuleContext, Modules, WordWrap, set_theme,
+    ModuleContext, Modules, Schema, Schemas, WordWrap, set_theme,
 };
 use monaco_wasm::{Editor, validate_language};
 use std::cell::RefCell;
@@ -130,15 +131,17 @@ fn report(on_error: Option<EventHandler<EditorError>>, error: EditorError) {
 #[derive(Default)]
 struct State {
     editor: Option<Editor>,
-    /// Last language and options Monaco accepted.
-    applied: Option<(String, EditorOptions)>,
-    /// Language and options of the previous update, to tell which one changed.
-    previous: Option<(String, EditorOptions)>,
+    /// Last language, options, and schema Monaco accepted.
+    applied: Option<Watched>,
+    /// Language, options, and schema of the previous update, to tell which one changed.
+    previous: Option<Watched>,
 }
+
+type Watched = (String, EditorOptions, Schemas);
 
 /// The Monaco editor.
 ///
-/// Changes to `language` and `options` update the existing editor without recreating it.
+/// Changes to `language`, `options`, and `schemas` update the existing editor without recreating it.
 #[component]
 pub fn MonacoEditor(
     /// Read once, on mount. Changing it later has no effect.
@@ -153,6 +156,9 @@ pub fn MonacoEditor(
     /// Editor options.
     #[props(default)]
     options: EditorOptions,
+    /// JSON Schemas of the document, for JSON (and YAML with the `monaco-yaml` module).
+    #[props(default, into)]
+    schemas: Schemas,
     /// Classes of the container.
     #[props(default, into)]
     class: String,
@@ -170,18 +176,23 @@ pub fn MonacoEditor(
     let state = use_hook(|| Rc::new(RefCell::new(State::default())));
     let failed = use_signal(|| false);
 
-    // Applies language/options changes to the existing editor. Both are validated before either
-    // is applied; a failed JS call leaves the field unapplied until that prop changes again.
+    // Applies language/options/schema changes to the existing editor. All are validated before
+    // any is applied; a failed JS call leaves the field unapplied until that prop changes again.
     let effect_state = state.clone();
-    let (watched_language, watched_options) = (language.clone(), options.clone());
-    use_effect(use_reactive!(|(watched_language, watched_options)| {
+    let (watched_language, watched_options, watched_schema) =
+        (language.clone(), options.clone(), schemas.clone());
+    use_effect(use_reactive!(|(
+        watched_language,
+        watched_options,
+        watched_schema,
+    )| {
         let state = &effect_state;
-        let current = (watched_language, watched_options);
+        let current = (watched_language, watched_options, watched_schema);
         let mut guard = state.borrow_mut();
         let Some(previous) = guard.previous.replace(current.clone()) else {
             return;
         };
-        let (Some(editor), Some((applied_language, applied_options))) =
+        let (Some(editor), Some((applied_language, applied_options, applied_schema))) =
             (guard.editor.as_ref(), guard.applied.clone())
         else {
             return;
@@ -189,14 +200,17 @@ pub fn MonacoEditor(
         let handle = editor.handle();
         drop(guard);
 
-        let (new_language, new_options) = &current;
+        let (new_language, new_options, new_schema) = &current;
         let language_update = (*new_language != previous.0 && *new_language != applied_language)
             .then_some(new_language);
         let options_update =
             (*new_options != previous.1 && *new_options != applied_options).then_some(new_options);
+        let schema_update =
+            (*new_schema != previous.2 && *new_schema != applied_schema).then_some(new_schema);
         let validation = language_update
             .map_or(Ok(()), |language| validate_language(language))
-            .and_then(|()| options_update.map_or(Ok(()), |options| options.validate()));
+            .and_then(|()| options_update.map_or(Ok(()), |options| options.validate()))
+            .and_then(|()| schema_update.map_or(Ok(()), Schemas::validate));
         if let Err(error) = validation {
             report(on_error, error);
             return;
@@ -216,6 +230,16 @@ pub fn MonacoEditor(
                 Ok(()) => {
                     if let Some(applied) = state.borrow_mut().applied.as_mut() {
                         applied.1 = options.clone();
+                    }
+                }
+                Err(error) => report(on_error, error),
+            }
+        }
+        if let Some(schema) = schema_update {
+            match handle.set_schemas(schema) {
+                Ok(()) => {
+                    if let Some(applied) = state.borrow_mut().applied.as_mut() {
+                        applied.2 = schema.clone();
                     }
                 }
                 Err(error) => report(on_error, error),
@@ -242,6 +266,7 @@ pub fn MonacoEditor(
         let state = state.clone();
         let language = language.clone();
         let options = options.clone();
+        let schemas = schemas.clone();
         move |event: MountedEvent| {
             #[cfg(feature = "web")]
             {
@@ -259,7 +284,12 @@ pub fn MonacoEditor(
                 config.modules = modules.clone();
                 config.language = language.clone();
                 config.options = options.clone();
-                let accepted = (config.language.clone(), config.options.clone());
+                config.schemas = schemas.clone();
+                let accepted = (
+                    config.language.clone(),
+                    config.options.clone(),
+                    config.schemas.clone(),
+                );
 
                 match Editor::new(&element, config) {
                     Ok(mut created) => {
@@ -288,6 +318,7 @@ pub fn MonacoEditor(
                 &state,
                 &language,
                 &options,
+                &schemas,
                 &initial_value,
                 &modules,
             );

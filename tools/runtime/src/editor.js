@@ -79,3 +79,4 @@ import '../node_modules/monaco-editor/esm/vs/editor/standalone/browser/toggleHig
 import '../node_modules/monaco-editor/esm/vs/languages/features/json/register.js';
 
 export * from '../node_modules/monaco-editor/esm/vs/editor/editor.api.js';
+export { jsonDefaults } from '../node_modules/monaco-editor/esm/vs/languages/features/json/register.js';

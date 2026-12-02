@@ -6,7 +6,10 @@
 
 use js_sys::{Object, Promise};
 use monaco_yew::monaco_wasm::sys;
-use monaco_yew::{ContentChange, EditorError, EditorHandle, EditorOptions, MonacoEditor, WordWrap};
+use monaco_yew::{
+    ContentChange, EditorError, EditorHandle, EditorOptions, MonacoEditor, Schema, Schemas,
+    WordWrap,
+};
 use std::cell::RefCell;
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
@@ -106,6 +109,7 @@ struct HarnessProps {
     initial_value: AttrValue,
     language: AttrValue,
     options: EditorOptions,
+    schemas: Schemas,
     class: Classes,
     style: AttrValue,
     on_ready: Option<Callback<EditorHandle>>,
@@ -125,6 +129,7 @@ fn harness(props: &HarnessProps) -> Html {
                     initial_value={props.initial_value.clone()}
                     language={props.language.clone()}
                     options={props.options.clone()}
+                    schemas={props.schemas.clone()}
                     class={props.class.clone()}
                     style={props.style.clone()}
                     on_ready={props.on_ready.clone()}
@@ -184,6 +189,7 @@ impl Fixture {
             initial_value: AttrValue::from(initial_value.to_string()),
             language: AttrValue::from(language.to_string()),
             options: EditorOptions::default(),
+            schemas: Schemas::default(),
             class: Classes::new(),
             style: AttrValue::default(),
             on_ready: Some(ready.callback()),
@@ -240,6 +246,13 @@ impl Fixture {
         tick().await;
         self.root.remove();
     }
+}
+
+/// A root schema plus one reference.
+fn object_schemas() -> Schemas {
+    let mut schemas = Schemas::new(r#"{ "type": "object" }"#);
+    schemas.add(Schema::new("{}").with_uri("https://example.com/common.json"));
+    schemas
 }
 
 #[wasm_bindgen_test]
@@ -405,6 +418,37 @@ async fn invalid_update_is_reported_and_applies_neither_field() {
     assert_eq!(raw_option(&raw, "readOnly"), true);
     assert_eq!(fixture.errors.len(), 1);
     fixture.destroy().await;
+}
+
+#[wasm_bindgen_test]
+async fn schema_prop_registers_updates_and_releases_the_schema() {
+    let baseline = sys::registered_schema_count();
+    let mut fixture = Fixture::mount("{}", "json").await;
+    assert_eq!(sys::registered_schema_count(), baseline);
+
+    fixture
+        .update(|props| props.schemas = object_schemas())
+        .await;
+    assert_eq!(sys::registered_schema_count(), baseline + 2);
+
+    // Invalid JSON is reported and keeps the previous schema.
+    fixture
+        .update(|props| props.schemas = "{ not json".into())
+        .await;
+    assert!(matches!(
+        fixture.errors.last(),
+        EditorError::InvalidOptions(_)
+    ));
+    assert_eq!(sys::registered_schema_count(), baseline + 2);
+
+    fixture
+        .update(|props| props.schemas = Schemas::default())
+        .await;
+    assert_eq!(sys::registered_schema_count(), baseline);
+    fixture.update(|props| props.schemas = "{}".into()).await;
+    assert_eq!(sys::registered_schema_count(), baseline + 1);
+    fixture.destroy().await;
+    assert_eq!(sys::registered_schema_count(), baseline);
 }
 
 #[wasm_bindgen_test]

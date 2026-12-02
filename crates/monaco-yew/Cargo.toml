@@ -24,6 +24,3 @@ wasm-bindgen-futures.workspace = true
 wasm-bindgen-test.workspace = true
 web-sys = { workspace = true, features = ["Document", "Element", "HtmlElement", "Window"] }
 yew = { workspace = true, features = ["csr"] }
-
-[lints]
-workspace = true

@@ -15,13 +15,13 @@
     "build.mjs": "05b50a599749ee6a3f4b70bde16c00bcb008d3765a571546c93d1f58b6bf5ce4",
     "source-patches.mjs": "c0a99a8b4de44e89cc91162cae1305c4223941953f90f4f57444e1e7ad69f6ce",
     "package-lock.json": "1bf7e0472931b053af34f79a846a16200ba34878656e8a1c54e8ef37efb31730",
-    "src/editor.js": "da16f332da134c15d77184d8c1b5a17b4790b86d39d15f26f4406c277a286f1d",
-    "src/bridge.js": "aca3753cb9d22b89fba292dc2714e7da2875f55695508d7d1bad9ffb3832dbfe"
+    "src/editor.js": "e81c273df3a7165b3efa348e3e937dc635f095162cce8bc96725012b3d60ebf6",
+    "src/bridge.js": "a4addce47c53bc28141195df85b8620e90892533e0faeecc65b4404743d29084"
   },
   "outputs": {
     "runtime.js": {
-      "sha256": "71cf48ede77dc6905be6ef532e2183871c8017f87aee975a2b4b28071eb618a4",
-      "bytes": 5199229
+      "sha256": "9900902cd31b89422bef6e0c87d077c6030fe2e5b44623d566951e1ac601d14b",
+      "bytes": 5204020
     },
     "THIRD_PARTY_NOTICES": {
       "sha256": "af56f9c65858dfd4a87907cc0c6ddb699cd833be301317ad74538c1d8401f22f",
@@ -29,7 +29,7 @@
     }
   },
   "sizes": {
-    "editorJs": 4053927,
+    "editorJs": 4053948,
     "css": 379670,
     "editorWorker": 307235,
     "jsonWorker": 437295

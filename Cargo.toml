@@ -55,11 +55,6 @@ wasm-bindgen-futures = "0.4.50"
 wasm-bindgen-test = "0.3.50"
 web-sys = "0.3.77"
 
-[workspace.lints.clippy]
-# The option structs are #[non_exhaustive]; assigning fields after
-# Default::default() is the intended construction pattern.
-field_reassign_with_default = "allow"
-
 # cargo-release configuration: `cargo release <level> --execute` bumps the
 # version of all crates together, commits, creates a single `v<version>` tag,
 # and pushes. Publishing to crates.io is done by .github/workflows/release.yml

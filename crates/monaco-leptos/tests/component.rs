@@ -9,7 +9,8 @@ use leptos::mount::mount_to;
 use leptos::prelude::*;
 use monaco_leptos::monaco_wasm::sys;
 use monaco_leptos::{
-    ContentChange, EditorError, EditorHandle, EditorOptions, MonacoEditor, WordWrap,
+    ContentChange, EditorError, EditorHandle, EditorOptions, MonacoEditor, Schema, Schemas,
+    WordWrap,
 };
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
@@ -137,6 +138,7 @@ struct Controls {
     key: RwSignal<u32>,
     language: RwSignal<String>,
     options: RwSignal<EditorOptions>,
+    schemas: RwSignal<Schemas>,
     class: RwSignal<String>,
     style: RwSignal<String>,
 }
@@ -160,6 +162,7 @@ impl Fixture {
             key: RwSignal::new(0),
             language: RwSignal::new(language.to_owned()),
             options: RwSignal::new(EditorOptions::default()),
+            schemas: RwSignal::new(Schemas::default()),
             class: RwSignal::new(String::new()),
             style: RwSignal::new(String::new()),
         };
@@ -179,6 +182,7 @@ impl Fixture {
                                     initial_value=initial_value.clone()
                                     language=controls.language
                                     options=controls.options
+                                    schemas=controls.schemas
                                     class=controls.class
                                     style=controls.style
                                     on_ready=ready.callback()
@@ -228,6 +232,44 @@ impl Fixture {
         tick().await;
         self.root.remove();
     }
+}
+
+/// A root schema plus one reference.
+fn object_schemas() -> Schemas {
+    let mut schemas = Schemas::new(r#"{ "type": "object" }"#);
+    schemas.add(Schema::new("{}").with_uri("https://example.com/common.json"));
+    schemas
+}
+
+#[wasm_bindgen_test]
+async fn schema_prop_registers_updates_and_releases_the_schema() {
+    let baseline = sys::registered_schema_count();
+    let fixture = Fixture::mount("{}", "json");
+    tick().await;
+    fixture.handle();
+    assert_eq!(sys::registered_schema_count(), baseline);
+
+    fixture.controls.schemas.set(object_schemas());
+    tick().await;
+    assert_eq!(sys::registered_schema_count(), baseline + 2);
+
+    // Invalid JSON is reported and keeps the previous schema.
+    fixture.controls.schemas.set("{ not json".into());
+    tick().await;
+    assert!(matches!(
+        fixture.errors.last(),
+        EditorError::InvalidOptions(_)
+    ));
+    assert_eq!(sys::registered_schema_count(), baseline + 2);
+
+    fixture.controls.schemas.set(Schemas::default());
+    tick().await;
+    assert_eq!(sys::registered_schema_count(), baseline);
+    fixture.controls.schemas.set("{}".into());
+    tick().await;
+    assert_eq!(sys::registered_schema_count(), baseline + 1);
+    fixture.destroy().await;
+    assert_eq!(sys::registered_schema_count(), baseline);
 }
 
 #[wasm_bindgen_test]

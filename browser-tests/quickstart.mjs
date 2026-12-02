@@ -70,6 +70,7 @@ async function open(scheme, viewport) {
   await page.waitForTimeout(500);
   return page;
 }
+const snippet = (page) => page.textContent(".usage code");
 const value = (page) => page.evaluate(() => [...document.querySelectorAll(".view-line")].map((l) => l.textContent).join("\n"));
 
 const page = await open("light", { width: 1280, height: 800 });
@@ -79,6 +80,8 @@ const docs = await page.locator("header a").getAttribute("href");
 check(/^https:\/\/docs\.rs\/monaco-(yew|leptos|dioxus)$/.test(docs ?? ""), `header links to the documentation (${docs})`);
 const box = await page.locator("main .monaco-editor").boundingBox();
 check(box.height > 400, `editor fills the page (${Math.round(box.height)}px)`);
+const plain = await snippet(page);
+check(/language[=:] ?"json"/.test(plain) && !/EditorOptions|set_theme|Yaml/.test(plain), "usage snippet starts with the defaults");
 
 // Break the JSON: diagnostics appear.
 await page.click(".monaco-editor .view-lines");
@@ -108,10 +111,16 @@ await shot(page, "dark");
 await page.check("text=Read-only");
 await page.click(".monaco-editor .view-lines"); const before = await value(page); await page.keyboard.type("ZZZ");
 check((await value(page)) === before, "read-only rejects typing");
+const changed = await snippet(page);
+for (const part of ['set_theme("vs-dark")', "options.minimap_enabled = true;", "options.word_wrap = WordWrap::On;", "options.font_size = 20.0;", "options.read_only = true;"])
+  check(changed.includes(part), `usage snippet follows the settings: ${part}`);
 await page.selectOption("nav select >> nth=1", "yaml"); await page.waitForTimeout(300);
 check(await page.evaluate(() => document.querySelector(".squiggly-error") === null), "YAML has no JSON diagnostics");
+const yaml = await snippet(page);
+check(yaml.includes('monaco-yaml = "0.2"') && yaml.includes("use monaco_yaml::Yaml;") && /language[=:] ?"yaml"/.test(yaml), "usage snippet adds the YAML module");
 await page.selectOption("nav select >> nth=1", "plaintext"); await page.waitForTimeout(200);
 check(await page.evaluate(() => document.querySelector(".squiggly-error") === null), "plain text has no JSON diagnostics");
+check(!(await snippet(page)).includes("Yaml"), "usage snippet drops the YAML module again");
 
 const dark = await open("dark", { width: 390, height: 844 });
 check(await dark.evaluate(() => document.querySelector(".monaco-editor").classList.contains("vs-dark")), "dark system theme -> vs-dark");

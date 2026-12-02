@@ -8,7 +8,9 @@ use dioxus::prelude::*;
 use dioxus::web::{Config, launch::launch_virtual_dom};
 use js_sys::{Object, Promise};
 use monaco_dioxus::monaco_wasm::sys;
-use monaco_dioxus::{ContentChange, EditorError, EditorHandle, EditorOptions, MonacoEditor};
+use monaco_dioxus::{
+    ContentChange, EditorError, EditorHandle, EditorOptions, MonacoEditor, Schema, Schemas,
+};
 use std::cell::RefCell;
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
@@ -127,6 +129,7 @@ fn Harness(props: HarnessProps) -> Element {
     let mut language = use_signal(|| "plaintext".to_owned());
     let mut options = use_signal(EditorOptions::default);
     let mut style = use_signal(String::new);
+    let mut schemas = use_signal(Schemas::default);
     let Recorders {
         ready,
         changes,
@@ -159,6 +162,14 @@ fn Harness(props: HarnessProps) -> Element {
                 language.set("json".to_owned());
             },
         }
+        button {
+            class: "schema",
+            onclick: move |_| {
+                schemas.set(object_schemas());
+            },
+        }
+        button { class: "bad-schema", onclick: move |_| schemas.set("{ not json".into()) }
+        button { class: "no-schema", onclick: move |_| schemas.set(Schemas::default()) }
         button { class: "style", onclick: move |_| style.set("height: 100px".to_owned()) }
         div { class: "slot",
             if show() {
@@ -168,6 +179,7 @@ fn Harness(props: HarnessProps) -> Element {
                     initial_value: props.initial_value.clone(),
                     language: language(),
                     options: options(),
+                    schemas: schemas(),
                     class: "custom",
                     style: style(),
                     on_ready: move |handle| ready.borrow_mut().push(handle),
@@ -255,6 +267,41 @@ impl Fixture {
         }
         self.root.remove();
     }
+}
+
+/// A root schema plus one reference.
+fn object_schemas() -> Schemas {
+    let mut schemas = Schemas::new(r#"{ "type": "object" }"#);
+    schemas.add(Schema::new("{}").with_uri("https://example.com/common.json"));
+    schemas
+}
+
+#[wasm_bindgen_test]
+async fn schema_prop_registers_updates_and_releases_the_schema() {
+    let baseline = sys::registered_schema_count();
+    let fixture = Fixture::mount("{}").await;
+    fixture.handle();
+    fixture.click("json").await;
+    assert_eq!(sys::registered_schema_count(), baseline);
+
+    fixture.click("schema").await;
+    assert_eq!(sys::registered_schema_count(), baseline + 2);
+
+    // Invalid JSON is reported and keeps the previous schema.
+    fixture.click("bad-schema").await;
+    assert!(matches!(
+        fixture.errors().last(),
+        Some(EditorError::InvalidOptions(_))
+    ));
+    assert_eq!(sys::registered_schema_count(), baseline + 2);
+
+    fixture.click("no-schema").await;
+    assert_eq!(sys::registered_schema_count(), baseline);
+    fixture.click("schema").await;
+    assert_eq!(sys::registered_schema_count(), baseline + 2);
+    fixture.click("show").await;
+    assert_eq!(sys::registered_schema_count(), baseline);
+    fixture.root.remove();
 }
 
 #[wasm_bindgen_test]

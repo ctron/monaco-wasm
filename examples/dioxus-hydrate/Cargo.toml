@@ -13,6 +13,3 @@ monaco-dioxus.workspace = true
 [features]
 web = ["dioxus/web", "monaco-dioxus/web"]
 server = ["dioxus/server"]
-
-[lints]
-workspace = true
