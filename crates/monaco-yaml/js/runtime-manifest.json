@@ -15,7 +15,7 @@
     "yaml": "2.9.1"
   },
   "inputs": {
-    "build.mjs": "869faa678c72bf868b4c4ee6eb49ad393b14814d7ca80c816e5268da0f01efb5",
+    "build.mjs": "51cbedd26fa017d1b5ca2c560a839c3a168778888c9c4e9374781bf5a790917f",
     "package-lock.json": "c11f042158607bb7964f2118d278ac261bbb6ea3f2e9274099426a0a27b014a8",
     "src/main.js": "6ad53b285d12fdb8567ee8f9ca770d68c2f3a76ed6a8c5c6d271f6d7b4a56ae7",
     "l10n-LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",

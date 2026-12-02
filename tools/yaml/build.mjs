@@ -109,7 +109,8 @@ const manifest = {
 };
 const files = {
   "yaml.js": source,
-  THIRD_PARTY_NOTICES: notices,
+  // Some licenses ship with CRLF; git stores LF, so --check would never match.
+  THIRD_PARTY_NOTICES: notices.replaceAll("\r\n", "\n"),
   "runtime-manifest.json": JSON.stringify(manifest, null, 2) + "\n",
 };
 mkdirSync(out, { recursive: true });
