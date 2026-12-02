@@ -9,12 +9,15 @@ How to build, test, and release this repository. For using the crates, see the
 | --- | --- |
 | `crates/monaco-wasm` | Core crate: vendored runtime (`js/`), bindings (`src/sys/`), `Editor` API |
 | `crates/monaco-yew`, `crates/monaco-leptos`, `crates/monaco-dioxus` | Framework components |
+| `crates/monaco-yaml` | Optional YAML module: generated runtime and worker (`js/`), `Yaml` module |
 | `examples/wasm-basic`, `yew-basic`, `leptos-basic`, `dioxus-basic` | Minimal demos driven by the smoke test |
 | `examples/yew-multiple`, `yew-persist` | Patterns: two editors on one page; saving the text and submitting it with a form |
+| `examples/yaml-basic` | The optional YAML module, enabled through `Modules` |
 | `examples/leptos-hydrate`, `dioxus-hydrate` | SSR and hydration fixtures (cargo-leptos, dx) |
 | `examples/quickstart-yew`, `quickstart-leptos`, `quickstart-dioxus` | Playgrounds, pinned on the GitHub Pages site |
 | `examples/pages` | The landing page; `examples.json` lists every example, how it is built, and which are pinned as cards |
 | `tools/runtime` | Builds the vendored Monaco runtime (Node, esbuild) |
+| `tools/yaml` | Builds the `monaco-yaml` runtime and worker (Node, esbuild) |
 | `tools/bindings` | Generates `src/sys/generated.rs` (ts-gen) |
 | `browser-tests` | Playwright scripts for the demos and the site |
 
@@ -68,7 +71,6 @@ npm run runtime:check
 
 The build checks that its providers do not bundle another editor runtime.
 `l10n-LICENSE` is the upstream vscode-l10n MIT license (the npm package omits it).
-Register a trusted publisher for `monaco-yaml` on crates.io before the first 0.2 release.
 
 ## Low-level bindings
 
